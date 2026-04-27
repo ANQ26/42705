@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}库存管理 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-archive"></i> 库存管理</h2>
+    {% if current_user.is_manager() %}
+    <a href="{{ url_for('create_inventory') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 入库登记
+    </a>
+    {% endif %}
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        {% if inventories %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>物资名称</th>
+                    <th>规格型号</th>
+                    <th>部门</th>
+                    <th>存放位置</th>
+                    <th>数量</th>
+                    <th>批次号</th>
+                    <th>采购日期</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in inventories %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('view_item', id=inv.item.id) if inv.item else '#' }}">
+                            <strong>{{ inv.item.name if inv.item else '未知物资' }}</strong>
+                        </a>
+                    </td>
+                    <td>{{ inv.item.specification if inv.item else '-' }}</td>
+                    <td>{{ inv.department.name if inv.department else '-' }}</td>
+                    <td>{{ inv.location or '-' }}</td>
+                    <td>
+                        <span class="badge bg-{% if inv.quantity <= 5 %}warning{% else %}primary{% endif %}">
+                            {{ inv.quantity }}
+                        </span>
+                    </td>
+                    <td>{{ inv.batch_number or '-' }}</td>
+                    <td>{{ inv.purchase_date.strftime('%Y-%m-%d') if inv.purchase_date else '-' }}</td>
+                    <td>
+                        <span class="badge bg-{% if inv.status == 'active' %}success{% elif inv.status == 'repair' %}warning{% else %}danger{% endif %}">
+                            {% if inv.status == 'active' %}正常{% elif inv.status == 'repair' %}维修中{% elif inv.status == 'idle' %}闲置{% else %}已报废{% endif %}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-archive fs-1"></i>
+            <p class="mt-2">暂无库存数据</p>
+            {% if current_user.is_manager() %}
+            <a href="{{ url_for('create_inventory') }}" class="btn btn-primary">进行入库登记</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

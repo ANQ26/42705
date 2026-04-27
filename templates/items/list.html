@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}物资列表 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-box"></i> 物资列表</h2>
+    {% if current_user.is_manager() %}
+    <a href="{{ url_for('create_item') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 新增物资
+    </a>
+    {% endif %}
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        {% if items %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>物资编码</th>
+                    <th>物资名称</th>
+                    <th>规格型号</th>
+                    <th>分类</th>
+                    <th>单位</th>
+                    <th>单价</th>
+                    <th>最低库存</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td><code>{{ item.code }}</code></td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.specification or '-' }}</td>
+                    <td>{{ item.category.name if item.category else '未分类' }}</td>
+                    <td>{{ item.unit or '-' }}</td>
+                    <td>¥{{ "%.2f"|format(item.unit_price) }}</td>
+                    <td>{{ item.min_stock or '-' }}</td>
+                    <td>
+                        <span class="badge bg-{% if item.status == 'active' %}success{% elif item.status == 'repair' %}warning{% elif item.status == 'idle' %}info{% else %}danger{% endif %}">
+                            {% if item.status == 'active' %}正常{% elif item.status == 'repair' %}维修中{% elif item.status == 'idle' %}闲置{% else %}已报废{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('view_item', id=item.id) }}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-eye"></i> 查看
+                        </a>
+                        {% if current_user.is_manager() %}
+                        <a href="{{ url_for('edit_item', id=item.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-box fs-1"></i>
+            <p class="mt-2">暂无物资数据</p>
+            {% if current_user.is_manager() %}
+            <a href="{{ url_for('create_item') }}" class="btn btn-primary">创建第一个物资</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

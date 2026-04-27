@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}办公用品管理系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background-color: #343a40;
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,.75);
+            padding: 0.75rem 1rem;
+            border-radius: 0.25rem;
+            margin-bottom: 0.25rem;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: #fff;
+            background-color: rgba(255,255,255,.1);
+        }
+        .sidebar .nav-link i {
+            margin-right: 0.5rem;
+            width: 1.25rem;
+            text-align: center;
+        }
+        .main-content {
+            background-color: #f8f9fa;
+            min-height: calc(100vh - 56px);
+        }
+        .card-stat {
+            transition: transform 0.2s;
+        }
+        .card-stat:hover {
+            transform: translateY(-5px);
+        }
+        .badge-icon {
+            position: relative;
+        }
+        .badge-icon .badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+        }
+        .notification-dropdown {
+            max-width: 400px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .notification-item {
+            white-space: normal;
+            border-bottom: 1px solid #eee;
+        }
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+        .notification-item.unread {
+            background-color: #f8f9fa;
+        }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-approved { background-color: #d4edda; color: #155724; }
+        .status-rejected { background-color: #f8d7da; color: #721c24; }
+        .status-in-progress { background-color: #cce5ff; color: #004085; }
+        .status-completed { background-color: #d1ecf1; color: #0c5460; }
+        .priority-urgent { background-color: #dc3545; color: white; }
+        .priority-high { background-color: #fd7e14; color: white; }
+        .priority-normal { background-color: #6c757d; color: white; }
+        .priority-low { background-color: #28a745; color: white; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard') }}">
+                <i class="bi bi-box-seam"></i> 办公用品管理系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle badge-icon" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-bell"></i>
+                            {% if unread_count > 0 %}
+                            <span class="badge bg-danger rounded-pill">{{ unread_count }}</span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown">
+                            <li class="dropdown-header">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span>通知</span>
+                                    {% if unread_count > 0 %}
+                                    <button class="btn btn-sm btn-outline-primary" onclick="markAllRead()">全部已读</button>
+                                    {% endif %}
+                                </div>
+                            </li>
+                            {% if notifications %}
+                                {% for n in notifications %}
+                                <li class="notification-item {% if not n.is_read %}unread{% endif %}">
+                                    <a class="dropdown-item" href="javascript:void(0)" onclick="markRead({{ n.id }})">
+                                        <div class="fw-bold">{{ n.title }}</div>
+                                        <small class="text-muted">{{ n.message[:50] }}{% if n.message|length > 50 %}...{% endif %}</small>
+                                        <div class="text-end text-muted mt-1" style="font-size: 10px;">
+                                            {{ n.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                        </div>
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            {% else %}
+                                <li class="dropdown-item text-center text-muted">暂无通知</li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-center" href="{{ url_for('notifications') }}">查看全部</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ current_user.get_full_name() }}
+                            <span class="badge bg-{% if current_user.is_admin() %}danger{% elif current_user.is_manager() %}primary{% else %}secondary{% endif %} ms-1">
+                                {% if current_user.is_admin() %}管理员{% elif current_user.is_manager() %}经理{% else %}员工{% endif %}
+                            </span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="{{ url_for('profile') }}"><i class="bi bi-person"></i> 个人资料</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('login') }}"><i class="bi bi-box-arrow-in-right"></i> 登录</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% if current_user.is_authenticated %}
+    <div class="d-flex flex-grow-1">
+        <div class="sidebar p-3" style="width: 250px;">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                        <i class="bi bi-speedometer2"></i> 工作台
+                    </a>
+                </li>
+                <li class="nav-item mt-3">
+                    <small class="text-uppercase text-muted px-2">物资管理</small>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'items' in request.endpoint %}active{% endif %}" href="{{ url_for('items') }}">
+                        <i class="bi bi-box"></i> 物资列表
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'categories' in request.endpoint %}active{% endif %}" href="{{ url_for('categories') }}">
+                        <i class="bi bi-tags"></i> 物资分类
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'inventories' in request.endpoint %}active{% endif %}" href="{{ url_for('inventories') }}">
+                        <i class="bi bi-archive"></i> 库存管理
+                    </a>
+                </li>
+                <li class="nav-item mt-3">
+                    <small class="text-uppercase text-muted px-2">流程管理</small>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'requests' in request.endpoint %}active{% endif %}" href="{{ url_for('requests') }}">
+                        <i class="bi bi-file-earmark-text"></i> 申请管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'approvals' in request.endpoint %}active{% endif %}" href="{{ url_for('approvals') }}">
+                        <i class="bi bi-check-square"></i> 待我审批
+                        {% set pending_count = pending_approvals|default(0) %}
+                        {% if pending_count > 0 %}
+                        <span class="badge bg-danger ms-1">{{ pending_count }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li class="nav-item mt-3">
+                    <small class="text-uppercase text-muted px-2">库存与维护</small>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'checks' in request.endpoint %}active{% endif %}" href="{{ url_for('checks') }}">
+                        <i class="bi bi-list-check"></i> 库存盘点
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'maintenance' in request.endpoint %}active{% endif %}" href="{{ url_for('maintenance_plans') }}">
+                        <i class="bi bi-wrench"></i> 维护管理
+                    </a>
+                </li>
+                {% if current_user.is_manager() %}
+                <li class="nav-item mt-3">
+                    <small class="text-uppercase text-muted px-2">管理功能</small>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'budgets' in request.endpoint %}active{% endif %}" href="{{ url_for('budgets') }}">
+                        <i class="bi bi-cash"></i> 预算管理
+                    </a>
+                </li>
+                {% endif %}
+                {% if current_user.is_admin() %}
+                <li class="nav-item">
+                    <a class="nav-link {% if 'users' in request.endpoint %}active{% endif %}" href="{{ url_for('users') }}">
+                        <i class="bi bi-people"></i> 用户管理
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if 'departments' in request.endpoint %}active{% endif %}" href="{{ url_for('departments') }}">
+                        <i class="bi bi-building"></i> 部门管理
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+        <div class="main-content flex-grow-1 p-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% else %}
+    <div class="flex-grow-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show m-3" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <footer class="bg-light text-center text-muted py-3 mt-auto">
+        <small>&copy; {{ now.year }} 办公用品管理系统</small>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function markRead(id) {
+            fetch('{{ url_for("mark_notification_read", id=0) }}'.replace('/0/', '/' + id + '/'), {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            }).then(() => location.reload());
+        }
+        
+        function markAllRead() {
+            fetch('{{ url_for("mark_all_notifications_read") }}', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            }).then(() => location.reload());
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

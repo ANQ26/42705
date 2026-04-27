@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}处理审批 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-check-square"></i> 处理审批</h2>
+    <div>
+        <a href="{{ url_for('approvals') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回
+        </a>
+        <a href="{{ url_for('view_request', id=approval.request.id) }}" class="btn btn-outline-info">
+            <i class="bi bi-eye"></i> 查看申请详情
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="mb-0">申请信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th width="120">申请编号</th><td>#{{ approval.request.id }}</td></tr>
+                    <tr><th>申请类型</th>
+                        <td>
+                            <span class="badge bg-{% if approval.request.request_type == 'purchase' %}primary{% elif approval.request.request_type == 'usage' %}success{% elif approval.request.request_type == 'scrap' %}danger{% else %}info{% endif %}">
+                                {% if approval.request.request_type == 'purchase' %}采购申请{% elif approval.request.request_type == 'usage' %}领用申请{% elif approval.request.request_type == 'scrap' %}报废申请{% else %}其他申请{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr><th>申请标题</th><td>{{ approval.request.title }}</td></tr>
+                    <tr><th>申请人</th><td>{{ approval.request.creator.get_full_name() if approval.request.creator else '-' }}</td></tr>
+                    <tr><th>申请金额</th><td><strong class="text-primary">¥{{ "%.2f"|format(approval.request.total_amount) }}</strong></td></tr>
+                    <tr><th>申请说明</th><td>{{ approval.request.description or '无' }}</td></tr>
+                    <tr><th>是否超预算</th>
+                        <td>
+                            {% if approval.request.is_over_budget %}
+                            <span class="badge bg-danger">是</span>
+                            {% else %}
+                            <span class="badge bg-success">否</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="mb-0">审批意见</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.status.label }} <span class="text-danger">*</span></label>
+                        {{ form.status(class="form-select") }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.comment.label }}</label>
+                        {{ form.comment(class="form-control", rows=5, placeholder="请输入审批意见...") }}
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

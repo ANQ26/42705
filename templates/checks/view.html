@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}盘点详情 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-list-check"></i> 盘点详情</h2>
+    <div>
+        <a href="{{ url_for('checks') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+        {% if check.status == 'draft' and check.checker_id == current_user.id %}
+        <form method="POST" action="{{ url_for('submit_check', id=check.id) }}" class="d-inline">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check"></i> 提交盘点
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">基本信息</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th width="120">盘点单号</th><td><code>{{ check.check_no }}</code></td></tr>
+                    <tr><th>标题</th><td>{{ check.title }}</td></tr>
+                    <tr><th>盘点类型</th>
+                        <td>
+                            <span class="badge bg-{% if check.check_type == 'full' %}primary{% else %}info{% endif %}">
+                                {% if check.check_type == 'full' %}全盘{% else %}抽盘{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr><th>盘点人</th><td>{{ check.checker.get_full_name() if check.checker else '-' }}</td></tr>
+                    <tr><th>盘点日期</th><td>{{ check.check_date }}</td></tr>
+                    <tr><th>状态</th>
+                        <td>
+                            <span class="badge bg-{% if check.status == 'draft' %}secondary{% elif check.status == 'submitted' %}warning{% elif check.status == 'completed' %}success{% else %}danger{% endif %}">
+                                {% if check.status == 'draft' %}草稿{% elif check.status == 'submitted' %}已提交{% elif check.status == 'completed' %}已完成{% else %}{{ check.status }}{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr><th>备注</th><td>{{ check.notes or '无' }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">盘点汇总</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-3">
+                        <h4>{{ check.total_items }}</h4>
+                        <small class="text-muted">总项目数</small>
+                    </div>
+                    <div class="col-3">
+                        <h4 class="text-success">{{ check.normal_items }}</h4>
+                        <small class="text-muted">正常</small>
+                    </div>
+                    <div class="col-3">
+                        <h4 class="text-warning">{{ check.surplus_items }}</h4>
+                        <small class="text-muted">盘盈</small>
+                    </div>
+                    <div class="col-3">
+                        <h4 class="text-danger">{{ check.deficit_items }}</h4>
+                        <small class="text-muted">盘亏</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h5 class="text-warning">盘盈金额: ¥{{ "%.2f"|format(check.surplus_amount) }}</h5>
+                    </div>
+                    <div class="col-6">
+                        <h5 class="text-danger">盘亏金额: ¥{{ "%.2f"|format(check.deficit_amount) }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if report and report.normal_items %}
+<div class="card shadow mb-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="bi bi-check-circle"></i> 账实相符项目 ({{ report.normal_items|length }})</h5>
+    </div>
+    <div class="card-body">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th>物资名称</th>
+                    <th>规格</th>
+                    <th>单位</th>
+                    <th>账面数量</th>
+                    <th>实际数量</th>
+                    <th>差异</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in report.normal_items %}
+                <tr>
+                    <td>{{ item.item_name }}</td>
+                    <td>{{ item.specification or '-' }}</td>
+                    <td>{{ item.unit or '-' }}</td>
+                    <td>{{ item.book_quantity }}</td>
+                    <td>{{ item.actual_quantity }}</td>
+                    <td class="text-success">0</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if report and report.surplus_items %}
+<div class="card shadow mb-4">
+    <div class="card-header bg-warning text-white">
+        <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> 盘盈项目 ({{ report.surplus_items|length }})</h5>
+    </div>
+    <div class="card-body">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th>物资名称</th>
+                    <th>规格</th>
+                    <th>单位</th>
+                    <th>账面数量</th>
+                    <th>实际数量</th>
+                    <th>盘盈数量</th>
+                    <th>盘盈金额</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in report.surplus_items %}
+                <tr>
+                    <td>{{ item.item_name }}</td>
+                    <td>{{ item.specification or '-' }}</td>
+                    <td>{{ item.unit or '-' }}</td>
+                    <td>{{ item.book_quantity }}</td>
+                    <td>{{ item.actual_quantity }}</td>
+                    <td class="text-warning">+{{ item.difference_quantity }}</td>
+                    <td class="text-warning">+¥{{ "%.2f"|format(item.difference_amount) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if report and report.deficit_items %}
+<div class="card shadow">
+    <div class="card-header bg-danger text-white">
+        <h5 class="mb-0"><i class="bi bi-exclamation-circle"></i> 盘亏项目 ({{ report.deficit_items|length }})</h5>
+    </div>
+    <div class="card-body">
+        <table class="table table-sm table-hover">
+            <thead>
+                <tr>
+                    <th>物资名称</th>
+                    <th>规格</th>
+                    <th>单位</th>
+                    <th>账面数量</th>
+                    <th>实际数量</th>
+                    <th>盘亏数量</th>
+                    <th>盘亏金额</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in report.deficit_items %}
+                <tr>
+                    <td>{{ item.item_name }}</td>
+                    <td>{{ item.specification or '-' }}</td>
+                    <td>{{ item.unit or '-' }}</td>
+                    <td>{{ item.book_quantity }}</td>
+                    <td>{{ item.actual_quantity }}</td>
+                    <td class="text-danger">{{ item.difference_quantity }}</td>
+                    <td class="text-danger">-¥{{ "%.2f"|format(abs(item.difference_amount)) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 办公用品管理系统{% endblock %}
+
+{% block auth_content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center py-3">
+                    <i class="bi bi-box-seam fs-1"></i>
+                    <h4 class="mt-2">办公用品管理系统</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label class="form-label"><i class="bi bi-person"></i> {{ form.username.label }}</label>
+                            {{ form.username(class="form-control", placeholder="请输入用户名") }}
+                            {% for error in form.username.errors %}
+                            <small class="text-danger">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label"><i class="bi bi-lock"></i> {{ form.password.label }}</label>
+                            {{ form.password(class="form-control", placeholder="请输入密码") }}
+                            {% for error in form.password.errors %}
+                            <small class="text-danger">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="mb-3 form-check">
+                            {{ form.remember_me(class="form-check-input") }}
+                            <label class="form-check-label">{{ form.remember_me.label }}</label>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            {{ form.submit(class="btn btn-primary btn-lg") }}
+                        </div>
+                    </form>
+                    
+                    <hr>
+                    
+                    <div class="text-center">
+                        <p class="text-muted mb-2">还没有账号？</p>
+                        <a href="{{ url_for('register') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-person-plus"></i> 注册新用户
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="bi bi-info-circle"></i> 演示账号</h6>
+                    <div class="row">
+                        <div class="col-4">
+                            <small class="fw-bold">管理员</small><br>
+                            <small class="text-muted">admin / admin123</small>
+                        </div>
+                        <div class="col-4">
+                            <small class="fw-bold">经理</small><br>
+                            <small class="text-muted">manager / manager123</small>
+                        </div>
+                        <div class="col-4">
+                            <small class="fw-bold">员工</small><br>
+                            <small class="text-muted">employee / employee123</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
