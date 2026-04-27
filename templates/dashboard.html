@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}工作台 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-speedometer2"></i> 工作台</h2>
+    {% if current_user.is_admin() %}
+    <form method="POST" action="{{ url_for('run_notification_checks') }}" class="d-inline">
+        <button type="submit" class="btn btn-outline-primary">
+            <i class="bi bi-check-circle"></i> 运行检查
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card card-stat shadow border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary rounded-circle p-3 me-3">
+                        <i class="bi bi-box text-white fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">物资种类</h6>
+                        <h3 class="mb-0">{{ total_items }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card card-stat shadow border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-success rounded-circle p-3 me-3">
+                        <i class="bi bi-archive text-white fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">库存总数</h6>
+                        <h3 class="mb-0">{{ total_inventory }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card card-stat shadow border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning rounded-circle p-3 me-3">
+                        <i class="bi bi-file-earmark-text text-white fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">待处理申请</h6>
+                        <h3 class="mb-0">{{ pending_requests }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card card-stat shadow border-0">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-danger rounded-circle p-3 me-3">
+                        <i class="bi bi-people text-white fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="text-muted mb-1">注册用户</h6>
+                        <h3 class="mb-0">{{ total_users }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle text-warning"></i> 预警信息</h5>
+            </div>
+            <div class="card-body">
+                {% if low_stock or overdue_usages or maintenance_data.overdue_plans %}
+                <div class="list-group list-group-flush">
+                    {% for item, qty in low_stock %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <div>
+                            <i class="bi bi-box text-danger me-2"></i>
+                            <strong>{{ item.name }}</strong>
+                            <br>
+                            <small class="text-muted">当前库存: {{ qty }} / 最低: {{ item.min_stock or Config.STOCK_ALERT_THRESHOLD }}</small>
+                        </div>
+                        <span class="badge bg-danger">库存不足</span>
+                    </div>
+                    {% endfor %}
+                    
+                    {% for usage in overdue_usages %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <div>
+                            <i class="bi bi-clock text-danger me-2"></i>
+                            <strong>{{ usage.user.get_full_name() }}</strong> - 借用逾期
+                            <br>
+                            <small class="text-muted">已逾期 {{ usage.get_overdue_days() }} 天</small>
+                        </div>
+                        <span class="badge bg-danger">逾期</span>
+                    </div>
+                    {% endfor %}
+                    
+                    {% for plan in maintenance_data.overdue_plans %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <div>
+                            <i class="bi bi-wrench text-warning me-2"></i>
+                            <strong>{{ plan.title }}</strong> - 维护逾期
+                            <br>
+                            <small class="text-muted">应维护日期: {{ plan.next_maintenance_date }}</small>
+                        </div>
+                        <span class="badge bg-warning">逾期</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-check-circle fs-1"></i>
+                    <p class="mt-2">一切正常，暂无预警</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-gear text-primary"></i> 维护提醒</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <h4 class="text-primary">{{ maintenance_data.active_plans_count }}</h4>
+                        <small class="text-muted">活跃计划</small>
+                    </div>
+                    <div class="col-4">
+                        <h4 class="text-warning">{{ maintenance_data.due_soon_count }}</h4>
+                        <small class="text-muted">7天内到期</small>
+                    </div>
+                    <div class="col-4">
+                        <h4 class="text-danger">{{ maintenance_data.overdue_count }}</h4>
+                        <small class="text-muted">已逾期</small>
+                    </div>
+                </div>
+                
+                {% if maintenance_data.due_soon_plans %}
+                <h6 class="text-muted mb-2">即将到期的维护计划</h6>
+                <div class="list-group list-group-flush">
+                    {% for plan in maintenance_data.due_soon_plans %}
+                    <div class="list-group-item py-2">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ plan.title }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    {% if plan.item %}{{ plan.item.name }}{% else %}无关联物资{% endif %}
+                                </small>
+                            </div>
+                            <span class="badge bg-warning">
+                                {{ plan.next_maintenance_date }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history text-info"></i> 最近领用记录</h5>
+                <a href="{{ url_for('requests') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_usages %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>申请人</th>
+                                <th>申请标题</th>
+                                <th>状态</th>
+                                <th>领用日期</th>
+                                <th>预计归还</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for usage in recent_usages %}
+                            <tr>
+                                <td>{{ usage.user.get_full_name() }}</td>
+                                <td>{{ usage.request.title }}</td>
+                                <td>
+                                    {% if usage.is_overdue() %}
+                                    <span class="badge bg-danger">逾期</span>
+                                    {% else %}
+                                    <span class="badge bg-{% if usage.status == 'in_use' %}primary{% elif usage.status == 'returned' %}success{% else %}secondary{% endif %}">
+                                        {% if usage.status == 'in_use' %}使用中{% elif usage.status == 'returned' %}已归还{% else %}{{ usage.status }}{% endif %}
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ usage.usage_date }}</td>
+                                <td>{{ usage.expected_return_date or '无' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-clipboard fs-1"></i>
+                    <p class="mt-2">暂无领用记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if current_user.is_manager() %}
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card shadow border-0 bg-primary text-white">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-file-earmark-plus fs-1"></i>
+                <h5 class="mt-3">创建申请</h5>
+                <p class="text-white-50">采购、领用、报废等</p>
+                <a href="{{ url_for('create_request') }}" class="btn btn-light">
+                    立即创建
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow border-0 bg-success text-white">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-check-square fs-1"></i>
+                <h5 class="mt-3">审批管理</h5>
+                <p class="text-white-50">{{ pending_approvals|default(0) }} 个待审批</p>
+                <a href="{{ url_for('approvals') }}" class="btn btn-light">
+                    处理审批
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow border-0 bg-info text-white">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-list-check fs-1"></i>
+                <h5 class="mt-3">库存盘点</h5>
+                <p class="text-white-50">定期盘查库存</p>
+                <a href="{{ url_for('create_check') }}" class="btn btn-light">
+                    开始盘点
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
