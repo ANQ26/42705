@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}申请管理 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-file-earmark-text"></i> 申请管理</h2>
+    <a href="{{ url_for('create_request') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 新建申请
+    </a>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        {% if requests %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>申请编号</th>
+                    <th>申请类型</th>
+                    <th>标题</th>
+                    <th>申请人</th>
+                    <th>金额</th>
+                    <th>状态</th>
+                    <th>优先级</th>
+                    <th>申请时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in requests %}
+                <tr>
+                    <td>#{{ req.id }}</td>
+                    <td>
+                        <span class="badge bg-{% if req.request_type == 'purchase' %}primary{% elif req.request_type == 'usage' %}success{% elif req.request_type == 'scrap' %}danger{% elif req.request_type == 'return' %}info{% else %}secondary{% endif %}">
+                            {% if req.request_type == 'purchase' %}采购申请{% elif req.request_type == 'usage' %}领用申请{% elif req.request_type == 'scrap' %}报废申请{% elif req.request_type == 'return' %}归还申请{% elif req.request_type == 'transfer' %}调拨申请{% else %}{{ req.request_type }}{% endif %}
+                        </span>
+                    </td>
+                    <td><strong>{{ req.title }}</strong></td>
+                    <td>{{ req.creator.get_full_name() if req.creator else '-' }}</td>
+                    <td>¥{{ "%.2f"|format(req.total_amount) }}</td>
+                    <td>
+                        <span class="badge bg-{% if req.status == 'pending' %}warning{% elif req.status == 'approved' %}success{% elif req.status == 'rejected' %}danger{% elif req.status == 'completed' %}info{% else %}secondary{% endif %}">
+                            {% if req.status == 'pending' %}待审批{% elif req.status == 'approved' %}已通过{% elif req.status == 'rejected' %}已驳回{% elif req.status == 'in_progress' %}进行中{% elif req.status == 'completed' %}已完成{% elif req.status == 'cancelled' %}已取消{% else %}{{ req.status }}{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge priority-{{ req.priority }}">
+                            {% if req.priority == 'urgent' %}紧急{% elif req.priority == 'high' %}高{% elif req.priority == 'normal' %}普通{% else %}低{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        <a href="{{ url_for('view_request', id=req.id) }}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-eye"></i> 查看
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-file-earmark-text fs-1"></i>
+            <p class="mt-2">暂无申请记录</p>
+            <a href="{{ url_for('create_request') }}" class="btn btn-primary">创建第一个申请</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

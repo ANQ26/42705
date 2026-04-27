@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}申请详情 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-file-earmark-text"></i> 申请详情</h2>
+    <div>
+        <a href="{{ url_for('requests') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">基本信息</h5>
+                <span class="badge bg-{% if request.status == 'pending' %}warning{% elif request.status == 'approved' %}success{% elif request.status == 'rejected' %}danger{% elif request.status == 'completed' %}info{% else %}secondary{% endif %}">
+                    {% if request.status == 'pending' %}待审批{% elif request.status == 'approved' %}已通过{% elif request.status == 'rejected' %}已驳回{% elif request.status == 'in_progress' %}进行中{% elif request.status == 'completed' %}已完成{% elif request.status == 'cancelled' %}已取消{% else %}{{ request.status }}{% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th width="120">申请编号</th><td>#{{ request.id }}</td></tr>
+                    <tr><th>申请类型</th>
+                        <td>
+                            <span class="badge bg-{% if request.request_type == 'purchase' %}primary{% elif request.request_type == 'usage' %}success{% elif request.request_type == 'scrap' %}danger{% else %}info{% endif %}">
+                                {% if request.request_type == 'purchase' %}采购申请{% elif request.request_type == 'usage' %}领用申请{% elif request.request_type == 'scrap' %}报废申请{% elif request.request_type == 'return' %}归还申请{% elif request.request_type == 'transfer' %}调拨申请{% else %}{{ request.request_type }}{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr><th>申请标题</th><td>{{ request.title }}</td></tr>
+                    <tr><th>申请人</th><td>{{ request.creator.get_full_name() if request.creator else '-' }}</td></tr>
+                    <tr><th>所属部门</th><td>{{ request.department.name if request.department else '-' }}</td></tr>
+                    <tr><th>申请金额</th><td><strong class="text-primary">¥{{ "%.2f"|format(request.total_amount) }}</strong></td></tr>
+                    <tr><th>优先级</th>
+                        <td>
+                            <span class="badge priority-{{ request.priority }}">
+                                {% if request.priority == 'urgent' %}紧急{% elif request.priority == 'high' %}高{% elif request.priority == 'normal' %}普通{% else %}低{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr><th>期望日期</th><td>{{ request.expected_date or '-' }}</td></tr>
+                    <tr><th>申请说明</th><td>{{ request.description or '无' }}</td></tr>
+                    <tr><th>是否超预算</th>
+                        <td>
+                            {% if request.is_over_budget %}
+                            <span class="badge bg-danger">是</span>
+                            {% else %}
+                            <span class="badge bg-success">否</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr><th>申请时间</th><td>{{ request.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">审批记录</h5>
+            </div>
+            <div class="card-body">
+                {% if approvals %}
+                <div class="list-group list-group-flush">
+                    {% for approval in approvals %}
+                    <div class="list-group-item py-3">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ approval.approver.get_full_name() if approval.approver else '-' }}</strong>
+                                <small class="text-muted">(第{{ approval.approval_level }}级审批)</small>
+                                <br>
+                                <span class="badge bg-{% if approval.status == 'approved' %}success{% elif approval.status == 'rejected' %}danger{% else %}warning{% endif %}">
+                                    {% if approval.status == 'approved' %}同意{% elif approval.status == 'rejected' %}驳回{% else %}待审批{% endif %}
+                                </span>
+                                {% if approval.comment %}
+                                <br><small class="text-muted">意见: {{ approval.comment }}</small>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">
+                                {{ approval.approval_time.strftime('%Y-%m-%d %H:%M') if approval.approval_time else '-' }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    暂无审批记录
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">申请项目</h5>
+    </div>
+    <div class="card-body">
+        {% if items %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>物资名称</th>
+                    <th>规格型号</th>
+                    <th>单位</th>
+                    <th>数量</th>
+                    <th>单价</th>
+                    <th>金额</th>
+                    <th>原因</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.item_name }}</td>
+                    <td>{{ item.specification or '-' }}</td>
+                    <td>{{ item.unit or '-' }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>¥{{ "%.2f"|format(item.unit_price) }}</td>
+                    <td>¥{{ "%.2f"|format(item.total_price) }}</td>
+                    <td>{{ item.reason or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="table-primary">
+                    <th colspan="5">合计</th>
+                    <th>¥{{ "%.2f"|format(request.total_amount) }}</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+        {% else %}
+        <div class="text-center py-3 text-muted">
+            暂无项目
+            {% if request.status == 'pending' and request.creator_id == current_user.id %}
+            <div class="mt-3">
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                    <i class="bi bi-plus"></i> 添加项目
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if request.status == 'pending' and request.creator_id == current_user.id %}
+<div class="card shadow">
+    <div class="card-body">
+        <h5>添加项目</h5>
+        <form method="POST" action="{{ url_for('add_request_item', id=request.id) }}">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">物资</label>
+                    <select name="item_id" class="form-select">
+                        <option value="0">新增物资</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">物资名称</label>
+                    <input type="text" name="item_name" class="form-control" placeholder="物资名称">
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label">数量</label>
+                    <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label">单价</label>
+                    <input type="number" name="unit_price" class="form-control" min="0" step="0.01" value="0">
+                </div>
+                <div class="col-md-1 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">添加</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

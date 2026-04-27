@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}维护计划 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-wrench"></i> 维护计划</h2>
+    {% if current_user.is_manager() %}
+    <a href="{{ url_for('create_maintenance_plan') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 新建计划
+    </a>
+    {% endif %}
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow border-warning">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> 已逾期 ({{ overdue|length }})</h5>
+            </div>
+            <div class="card-body">
+                {% if overdue %}
+                <div class="list-group list-group-flush">
+                    {% for plan in overdue %}
+                    <div class="list-group-item py-3">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong class="text-danger">{{ plan.title }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    {% if plan.item %}{{ plan.item.name }}{% else %}无关联物资{% endif %}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-danger">已逾期</span>
+                                <br>
+                                <small class="text-muted">应维护: {{ plan.next_maintenance_date }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <i class="bi bi-check-circle"></i> 暂无逾期计划
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card shadow border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-clock"></i> 7天内到期 ({{ due_soon|length }})</h5>
+            </div>
+            <div class="card-body">
+                {% if due_soon %}
+                <div class="list-group list-group-flush">
+                    {% for plan in due_soon %}
+                    <div class="list-group-item py-3">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <strong>{{ plan.title }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    {% if plan.item %}{{ plan.item.name }}{% else %}无关联物资{% endif %}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary">即将到期</span>
+                                <br>
+                                <small class="text-muted">{{ plan.next_maintenance_date }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <i class="bi bi-check-circle"></i> 7天内无到期计划
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-list"></i> 所有活跃计划</h5>
+    </div>
+    <div class="card-body">
+        {% if plans %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>计划标题</th>
+                    <th>类型</th>
+                    <th>关联物资</th>
+                    <th>周期</th>
+                    <th>负责人</th>
+                    <th>下次维护</th>
+                    <th>优先级</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for plan in plans %}
+                <tr>
+                    <td><strong>{{ plan.title }}</strong></td>
+                    <td>
+                        <span class="badge bg-{% if plan.plan_type == 'replacement' %}danger{% elif plan.plan_type == 'maintenance' %}primary{% else %}info{% endif %}">
+                            {% if plan.plan_type == 'replacement' %}更换{% elif plan.plan_type == 'maintenance' %}维护{% else %}检查{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ plan.item.name if plan.item else '-' }}</td>
+                    <td>{{ plan.cycle_days }}天</td>
+                    <td>{{ plan.responsible_user.get_full_name() if plan.responsible_user else '-' }}</td>
+                    <td>
+                        {% if plan.is_overdue() %}
+                        <span class="text-danger">{{ plan.next_maintenance_date }} (已逾期)</span>
+                        {% elif plan.is_due_soon() %}
+                        <span class="text-warning">{{ plan.next_maintenance_date }}</span>
+                        {% else %}
+                        {{ plan.next_maintenance_date }}
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge priority-{{ plan.priority }}">
+                            {% if plan.priority == 'high' %}高{% elif plan.priority == 'normal' %}普通{% else %}低{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-{% if plan.status == 'active' %}success{% else %}secondary{% endif %}">
+                            {% if plan.status == 'active' %}活跃{% else %}停用{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        {% if current_user.is_manager() %}
+                        <a href="{{ url_for('edit_maintenance_plan', id=plan.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-wrench fs-1"></i>
+            <p class="mt-2">暂无维护计划</p>
+            {% if current_user.is_manager() %}
+            <a href="{{ url_for('create_maintenance_plan') }}" class="btn btn-primary">创建第一个计划</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}通知中心 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-bell"></i> 通知中心</h2>
+    <div>
+        <form method="POST" action="{{ url_for('mark_all_notifications_read') }}" class="d-inline">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-check-all"></i> 全部标记已读
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        {% if notifications %}
+        <div class="list-group list-group-flush">
+            {% for n in notifications %}
+            <div class="list-group-item py-3 {% if not n.is_read %}bg-light{% endif %}">
+                <div class="d-flex justify-content-between">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center">
+                            {% if n.notification_type == 'low_stock' %}
+                            <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                            {% elif n.notification_type == 'overdue_usage' or n.notification_type == 'overdue_usage_alert' %}
+                            <i class="bi bi-clock text-danger me-2"></i>
+                            {% elif n.notification_type == 'pending_approval' %}
+                            <i class="bi bi-file-earmark-text text-primary me-2"></i>
+                            {% elif n.notification_type == 'maintenance_due' or n.notification_type == 'maintenance_overdue' %}
+                            <i class="bi bi-wrench text-info me-2"></i>
+                            {% elif n.notification_type == 'budget_warning' %}
+                            <i class="bi bi-cash text-danger me-2"></i>
+                            {% else %}
+                            <i class="bi bi-info-circle text-secondary me-2"></i>
+                            {% endif %}
+                            <strong>{{ n.title }}</strong>
+                            {% if not n.is_read %}
+                            <span class="badge bg-danger ms-2">新</span>
+                            {% endif %}
+                        </div>
+                        <p class="mb-0 mt-2 text-muted">{{ n.message }}</p>
+                        <small class="text-muted">
+                            {{ n.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            |
+                            <span class="badge bg-{% if n.priority == 'high' %}danger{% elif n.priority == 'normal' %}primary{% else %}secondary{% endif %}">
+                                {% if n.priority == 'high' %}高{% elif n.priority == 'normal' %}普通{% else %}低{% endif %}优先级
+                            </span>
+                        </small>
+                    </div>
+                    <div class="ms-3">
+                        {% if not n.is_read %}
+                        <form method="POST" action="{{ url_for('mark_notification_read', id=n.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-check"></i> 标记已读
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-bell fs-1"></i>
+            <p class="mt-2">暂无通知</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

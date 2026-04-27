@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}库存盘点 - 办公用品管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-list-check"></i> 库存盘点</h2>
+    <a href="{{ url_for('create_check') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 新建盘点
+    </a>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        {% if checks %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>盘点单号</th>
+                    <th>标题</th>
+                    <th>盘点类型</th>
+                    <th>盘点人</th>
+                    <th>盘点日期</th>
+                    <th>状态</th>
+                    <th>统计</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for check in checks %}
+                <tr>
+                    <td><code>{{ check.check_no }}</code></td>
+                    <td><strong>{{ check.title }}</strong></td>
+                    <td>
+                        <span class="badge bg-{% if check.check_type == 'full' %}primary{% else %}info{% endif %}">
+                            {% if check.check_type == 'full' %}全盘{% else %}抽盘{% endif %}
+                        </span>
+                    </td>
+                    <td>{{ check.checker.get_full_name() if check.checker else '-' }}</td>
+                    <td>{{ check.check_date }}</td>
+                    <td>
+                        <span class="badge bg-{% if check.status == 'draft' %}secondary{% elif check.status == 'submitted' %}warning{% elif check.status == 'completed' %}success{% else %}danger{% endif %}">
+                            {% if check.status == 'draft' %}草稿{% elif check.status == 'submitted' %}已提交{% elif check.status == 'completed' %}已完成{% else %}{{ check.status }}{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <small class="text-muted">
+                            正常: {{ check.normal_items }} | 
+                            盘盈: <span class="text-success">{{ check.surplus_items }}</span> | 
+                            盘亏: <span class="text-danger">{{ check.deficit_items }}</span>
+                        </small>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('view_check', id=check.id) }}" class="btn btn-sm btn-outline-info">
+                            <i class="bi bi-eye"></i> 查看
+                        </a>
+                        {% if check.status == 'draft' and check.checker_id == current_user.id %}
+                        <a href="{{ url_for('submit_check', id=check.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-check"></i> 提交
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-list-check fs-1"></i>
+            <p class="mt-2">暂无盘点记录</p>
+            <a href="{{ url_for('create_check') }}" class="btn btn-primary">创建第一个盘点</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
